@@ -22,6 +22,9 @@ from ui_theme import (
     render_alert_box,
     render_hero_banner,
     render_kpi_grid,
+    render_mobile_bottom_nav,
+    render_mobile_more_sheet,
+    render_mobile_topbar,
     render_routing_banner,
     render_routing_matrix,
     render_section_header,
@@ -379,7 +382,16 @@ NAV_ITEMS = [
     ("08", "⚑  08 · Alerts & Audit"),
     ("09", "◧  09 · Consumption / WUE"),
 ]
+VALID_PAGES = {code for code, _ in NAV_ITEMS}
+q_mod = st.query_params.get("mod", "")
+if q_mod == "more":
+    S.mobile_more = True
+elif q_mod in VALID_PAGES:
+    S.page = q_mod
+    S.mobile_more = False
 S.setdefault("page", "01")
+S.setdefault("mobile_more", False)
+
 st.sidebar.markdown(
     "<div style='font-family:JetBrains Mono,monospace;font-size:0.70rem;font-weight:700;"
     "letter-spacing:0.1em;color:#A7F3D0;margin:4px 0 8px 2px;'>MODULES</div>",
@@ -393,6 +405,8 @@ for code, lbl in NAV_ITEMS:
         width="stretch",
     ):
         S.page = code
+        S.mobile_more = False
+        st.query_params["mod"] = code
         st.rerun()
 page = S.page
 
@@ -473,6 +487,11 @@ sys_status_label = f"SYSTEM {sys_status_key}"
 render_sidebar_status(source, row["ts"], system)
 if estimated:
     st.sidebar.caption("Estimated fields: " + ", ".join(estimated))
+
+render_mobile_topbar(source, sys_status_key, row["ts"])
+if S.get("mobile_more"):
+    render_mobile_more_sheet(page)
+
 if source == "Simulated":
     render_alert_box("warn", "SIMULATION MODE", "Displaying synthetic cooling-loop telemetry. Not live plant measurements.")
 
@@ -566,7 +585,7 @@ if page == "01":
             render_alert_box("ok", "ALERTS & SENSORS", "All sensors healthy. No active water-quality alerts.")
 
     render_section_header("04", "Water Quality Trend", f"TDS concentration over selected window ({period})")
-    fig = nb_line_fig(view["ts"], {"TDS (mg/L)": view["tds"]}, title="Feed TDS Trend vs Reuse & Treatment Thresholds", ytitle="mg/L", height=320)
+    fig = nb_line_fig(view["ts"], {"TDS (mg/L)": view["tds"]}, title="Feed TDS vs Thresholds", ytitle="mg/L", height=320)
     fig.add_hline(y=L["tds_reuse"], line_dash="dash", line_color="#102A27", line_width=2,
                   annotation_text=f"Reuse Limit ({L['tds_reuse']})", annotation_position="top left")
     fig.add_hline(y=L["tds_treat"], line_dash="dot", line_color="#102A27", line_width=2,
@@ -1093,3 +1112,5 @@ else:
          "status": "OK" if (use / it) <= wue_goal else "WARN", "bg": "#A7F3D0" if (use / it) <= wue_goal else "#102A27"},
     ], cols=3)
     st.caption(model_note)
+
+render_mobile_bottom_nav(page, more_open=S.get("mobile_more", False))

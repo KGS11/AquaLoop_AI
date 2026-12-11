@@ -204,7 +204,7 @@ def inject_theme_css():
             overflow: hidden !important;
         }
 
-        [data-testid="stSidebar"] [data-baseweb="select"] > div {
+        [data-testid="stSidebar"] [data-baseweb="select"] div {
             background-color: transparent !important;
             border: none !important;
             box-shadow: none !important;
@@ -214,6 +214,20 @@ def inject_theme_css():
         [data-testid="stSidebar"] [data-baseweb="select"] svg {
             fill: #A7F3D0 !important;
             color: #A7F3D0 !important;
+        }
+
+        /* High-contrast sidebar toggle & checkbox */
+        [data-testid="stSidebar"] [data-testid="stCheckbox"] label span[role="checkbox"],
+        [data-testid="stSidebar"] [data-baseweb="checkbox"] > div:first-child {
+            border: 2px solid #A7F3D0 !important;
+            background-color: #163632 !important;
+        }
+        [data-testid="stSidebar"] [data-baseweb="checkbox"]:has(input:checked) > div:first-child {
+            background-color: #A7F3D0 !important;
+        }
+        [data-testid="stSidebar"] [data-baseweb="checkbox"] > div:first-child > div {
+            background-color: #FFFFFF !important;
+            border: 1.5px solid #102A27 !important;
         }
 
         [data-testid="stSidebar"] input[type="number"],
@@ -271,9 +285,13 @@ def inject_theme_css():
             overflow: hidden !important;
         }
 
-        [data-testid="stMain"] [data-baseweb="select"] > div {
+        [data-testid="stMain"] [data-baseweb="select"] div {
             background-color: transparent !important;
             border: none !important;
+            color: #102A27 !important;
+        }
+        [data-testid="stMain"] [data-baseweb="select"] svg {
+            fill: #102A27 !important;
             color: #102A27 !important;
         }
 
@@ -691,18 +709,291 @@ def inject_theme_css():
             overflow: hidden;
         }
 
-        /* Responsive Breakpoints */
-        @media (max-width: 1180px) {
+        /* Prevent horizontal overflow globally across all viewports */
+        html, body, [data-testid="stAppViewContainer"], .stApp, [data-testid="stMain"] {
+            overflow-x: hidden !important;
+            max-width: 100vw !important;
+        }
+
+        /* ---- Mobile-Only App Chrome (hidden on Tablet & Desktop >= 768px) ---- */
+        .nb-mobile-bar,
+        .nb-mobile-nav,
+        .nb-mobile-more {
+            display: none;
+        }
+
+        /* ---- Tablet Breakpoint (768px – 1023px) ---- */
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .block-container {
+                padding-left: 1.25rem !important;
+                padding-right: 1.25rem !important;
+            }
+            .nb-cols-5, .nb-cols-4, .nb-route-matrix, .nb-treat-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .nb-cols-3 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* ---- Compact Laptop (1024px – 1180px) ---- */
+        @media (min-width: 1024px) and (max-width: 1180px) {
             .nb-cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .nb-cols-4, .nb-route-matrix, .nb-treat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        @media (max-width: 768px) {
-            .nb-cols-5, .nb-cols-4, .nb-cols-3, .nb-cols-2,
-            .nb-route-matrix, .nb-treat-grid {
-                grid-template-columns: 1fr;
+
+        /* ---- Mobile App Breakpoint (320px – 767px) ---- */
+        @media (max-width: 767px) {
+            .block-container {
+                padding-top: 3.3rem !important;
+                padding-left: 0.75rem !important;
+                padding-right: 0.75rem !important;
+                padding-bottom: 5.75rem !important;
+                max-width: 100% !important;
             }
-            .nb-hero { padding: 16px; }
-            .nb-sec-sub { display: none; }
+
+            /* Mobile Compact Top Status Bar */
+            .nb-mobile-bar {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                background: #102A27;
+                color: #F5F7F2;
+                border: 2.5px solid #102A27;
+                box-shadow: 3px 3px 0px #102A27;
+                border-radius: 6px;
+                padding: 10px 12px;
+                margin-bottom: 12px;
+            }
+            .nb-mobile-bar-brand {
+                font-family: 'Space Grotesk', sans-serif;
+                font-size: 0.95rem;
+                font-weight: 800;
+                letter-spacing: -0.01em;
+                color: #A7F3D0;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .nb-mobile-bar-meta {
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 0.66rem;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            /* Compact Mobile Hero */
+            .nb-hero {
+                padding: 14px 14px !important;
+                margin-bottom: 14px !important;
+                box-shadow: 4px 4px 0px #102A27 !important;
+                gap: 10px !important;
+            }
+            .nb-hero-kicker {
+                font-size: 0.65rem !important;
+                padding: 2px 8px !important;
+                margin-bottom: 6px !important;
+            }
+            .nb-hero-title {
+                font-size: 1.48rem !important;
+            }
+            .nb-hero-sub {
+                font-size: 0.84rem !important;
+                margin-top: 4px !important;
+            }
+            .nb-hero-meta {
+                gap: 6px !important;
+                width: 100%;
+            }
+            .nb-meta-pill {
+                font-size: 0.66rem !important;
+                padding: 5px 8px !important;
+                box-shadow: 2px 2px 0px #102A27 !important;
+            }
+
+            /* Compact Section Headers */
+            .nb-sec {
+                margin: 16px 0 10px 0 !important;
+            }
+            .nb-sec-title {
+                font-size: 0.98rem !important;
+            }
+            .nb-sec-sub { display: none !important; }
+
+            /* Mobile 2-Col Compact KPI Grid (1-Col on ultra-narrow <355px) */
+            .nb-kpi-grid {
+                gap: 10px !important;
+                margin-bottom: 14px !important;
+            }
+            .nb-cols-5, .nb-cols-4, .nb-cols-3, .nb-cols-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            .nb-route-matrix, .nb-treat-grid {
+                grid-template-columns: 1fr !important;
+                gap: 10px !important;
+            }
+            .nb-kpi-card {
+                padding: 11px 12px !important;
+                box-shadow: 3px 3px 0px #102A27 !important;
+            }
+            .nb-kpi-label {
+                font-size: 0.68rem !important;
+            }
+            .nb-kpi-val {
+                font-size: 1.22rem !important;
+            }
+            .nb-kpi-unit {
+                font-size: 0.7rem !important;
+            }
+            .nb-kpi-foot {
+                font-size: 0.64rem !important;
+                flex-wrap: wrap;
+            }
+            .nb-status-tag {
+                font-size: 0.58rem !important;
+                padding: 2px 5px !important;
+            }
+
+            /* Prominent Mobile Routing Banner & Alerts */
+            .nb-route-banner {
+                padding: 14px 14px !important;
+                box-shadow: 4px 4px 0px #102A27 !important;
+            }
+            .nb-route-action {
+                font-size: 1.45rem !important;
+            }
+            .nb-alert {
+                padding: 10px 12px !important;
+                box-shadow: 3px 3px 0px #102A27 !important;
+                font-size: 0.82rem !important;
+            }
+
+            /* Touch-friendly Controls (44px+ tap targets) */
+            [data-testid="stMain"] .stButton > button,
+            [data-testid="stMain"] .stDownloadButton > button,
+            [data-testid="stMain"] .stFormSubmitButton > button {
+                min-height: 44px !important;
+                width: 100% !important;
+                font-size: 0.85rem !important;
+            }
+            [data-testid="stMain"] [data-baseweb="select"] {
+                min-height: 44px !important;
+            }
+            [data-testid="stMain"] input[type="number"],
+            [data-testid="stMain"] input[type="text"] {
+                min-height: 42px !important;
+            }
+            [data-testid="stMain"] [data-baseweb="slider"] div[role="slider"] {
+                width: 22px !important;
+                height: 22px !important;
+            }
+
+            /* Responsive Charts & Forms on Mobile */
+            [data-testid="stMain"] [data-testid="stPlotlyChart"] {
+                padding: 10px 8px 10px 8px !important;
+                box-shadow: 3px 3px 0px #102A27 !important;
+                margin-bottom: 12px !important;
+                max-width: 100% !important;
+                overflow: hidden !important;
+            }
+            [data-testid="stMain"] [data-testid="stForm"] {
+                padding: 14px 12px !important;
+                box-shadow: 3px 3px 0px #102A27 !important;
+            }
+            [data-testid="stMain"] [data-testid="stDataFrame"] {
+                box-shadow: 3px 3px 0px #102A27 !important;
+                max-width: 100% !important;
+            }
+
+            /* Mobile "More Modules" Sheet */
+            .nb-mobile-more {
+                display: block !important;
+                background: #FFFFFF;
+                border: 2.5px solid #102A27;
+                box-shadow: 4px 4px 0px #102A27;
+                border-radius: 6px;
+                padding: 14px;
+                margin-bottom: 16px;
+            }
+            .nb-mobile-more-grid {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 8px;
+                margin-top: 10px;
+            }
+            .nb-mobile-more-link {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                text-decoration: none !important;
+                background: #F5F7F2;
+                color: #102A27 !important;
+                border: 2px solid #102A27;
+                box-shadow: 2px 2px 0px #102A27;
+                border-radius: 6px;
+                padding: 12px 14px;
+                font-family: 'Space Grotesk', sans-serif;
+                font-size: 0.9rem;
+                font-weight: 800;
+            }
+            .nb-mobile-more-link.active {
+                background: #A7F3D0;
+            }
+
+            /* Fixed Native-Style Mobile Bottom Navigation Bar */
+            .nb-mobile-nav {
+                display: grid !important;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 9999;
+                background: #102A27;
+                border-top: 3px solid #102A27;
+                padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) 6px;
+                gap: 5px;
+                box-shadow: 0 -3px 0 #102A27;
+            }
+            .nb-mobile-nav a {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-decoration: none !important;
+                color: #F5F7F2 !important;
+                background: #163632;
+                border: 1.5px solid rgba(167, 243, 208, 0.28);
+                border-radius: 6px;
+                padding: 6px 2px;
+                min-height: 48px;
+                font-family: 'Space Grotesk', sans-serif;
+                font-size: 0.66rem;
+                font-weight: 700;
+                line-height: 1.15;
+                text-align: center;
+            }
+            .nb-mobile-nav a .nb-m-ico {
+                font-size: 1rem;
+                line-height: 1;
+                margin-bottom: 2px;
+            }
+            .nb-mobile-nav a.active {
+                background: #A7F3D0 !important;
+                color: #102A27 !important;
+                border: 2px solid #FFFFFF !important;
+                font-weight: 800 !important;
+                box-shadow: 2px 2px 0px #000000;
+            }
+        }
+
+        @media (max-width: 355px) {
+            .nb-cols-5, .nb-cols-4, .nb-cols-3, .nb-cols-2 {
+                grid-template-columns: 1fr !important;
+            }
         }
         </style>
         """,
@@ -743,6 +1034,81 @@ def render_sidebar_status(source, ts, system_name):
         """,
         unsafe_allow_html=True,
     )
+
+
+def render_mobile_topbar(source, status_key, ts):
+    """Compact mobile app bar (hidden on >=768px via CSS)."""
+    st_bg, st_ink = STATUS_STYLE.get(status_key.upper(), ("#A7F3D0", "#102A27"))
+    src_short = "ESP32" if source == "Live ESP32" else "HIST" if source == "Historical" else "SIM"
+    st.markdown(
+        f"""
+        <div class="nb-mobile-bar">
+            <div class="nb-mobile-bar-brand">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#A7F3D0" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2.2C12 2.2 5 10.1 5 15.1C5 19.0 8.1 22 12 22C15.9 22 19 19.0 19 15.1C19 10.1 12 2.2 12 2.2Z"/>
+                </svg>
+                <span>AQUALOOP AI</span>
+            </div>
+            <div class="nb-mobile-bar-meta">
+                <span style="color:#A7F3D0;">● {src_short}</span>
+                <span style="color:#E5E7EB;">{ts:%H:%M}</span>
+                <span class="nb-status-tag" style="background:{st_bg};color:{st_ink};border-color:#FFFFFF;">{_esc(status_key)}</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_mobile_more_sheet(active_page):
+    """Touch-friendly mobile drawer for modules 04, 06, 07, 08, 09 (hidden on >=768px)."""
+    more_items = [
+        ("04", "⊞  04 · What-If Simulator", "Test hypothetical limits & costs"),
+        ("06", "⛨  06 · Treatment Comparison", "CAPEX, OPEX & recovery pathways"),
+        ("07", "♻  07 · Sustainability", "Freshwater saved & water balance"),
+        ("08", "⚑  08 · Alerts & Explanation", "Sensor faults & 300-row audit log"),
+        ("09", "◧  09 · Consumption / WUE", "24h WUE & IT load projections"),
+    ]
+    links = []
+    for code, title, desc in more_items:
+        cls = "active" if active_page == code else ""
+        links.append(
+            f"<a class='nb-mobile-more-link {cls}' href='?mod={code}' target='_self'>"
+            f"<div><div>{_esc(title)}</div><div style='font-family:Inter,sans-serif;font-size:0.72rem;font-weight:500;opacity:0.78;'>{_esc(desc)}</div></div>"
+            f"<span>→</span></a>"
+        )
+    st.markdown(
+        f"""
+        <div class="nb-mobile-more">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:1rem;">ALL MODULES · MORE</span>
+                <span class="nb-status-tag" style="background:#A7F3D0;color:#102A27;">TAP TO OPEN</span>
+            </div>
+            <div class="nb-mobile-more-grid">{''.join(links)}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_mobile_bottom_nav(active_page, more_open=False):
+    """Fixed native-style 5-tab mobile bottom navigation (hidden on >=768px)."""
+    more_codes = {"04", "06", "07", "08", "09"}
+    tabs = [
+        ("01", "▣", "Home", active_page == "01" and not more_open),
+        ("02", "◈", "Quality", active_page == "02" and not more_open),
+        ("03", "⟁", "AI", active_page == "03" and not more_open),
+        ("05", "⇄", "Routing", active_page == "05" and not more_open),
+        ("more", "☰", "More", more_open or active_page in more_codes),
+    ]
+    items_html = []
+    for target, ico, label, is_active in tabs:
+        cls = "active" if is_active else ""
+        items_html.append(
+            f"<a class='{cls}' href='?mod={target}' target='_self'>"
+            f"<span class='nb-m-ico'>{ico}</span><span>{label}</span></a>"
+        )
+    st.markdown(f"<nav class='nb-mobile-nav' aria-label='Mobile navigation'>{''.join(items_html)}</nav>", unsafe_allow_html=True)
 
 
 def render_hero_banner(title, subtitle, status_text, status_key, source, ts, system_name, kicker="HYDROCORTEX · INDUSTRIAL WATER INTELLIGENCE"):

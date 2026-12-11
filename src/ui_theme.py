@@ -8,9 +8,13 @@ Supporting Neutrals:
   - Off-white:   #F5F7F2
   - Light grey:  #E5E7EB
 """
+import base64
 import html
+import json
+from pathlib import Path
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
 # ================= STRICT DESIGN TOKENS =================
 PALETTE = {
@@ -68,8 +72,30 @@ def _esc(val):
     return html.escape(str(val))
 
 
+@st.cache_data
+def _comic_relief_font_css():
+    fonts_dir = Path(__file__).resolve().parents[1] / "assets" / "fonts"
+    reg = fonts_dir / "ComicRelief-Regular.ttf"
+    bold = fonts_dir / "ComicRelief-Bold.ttf"
+    rules = []
+    if reg.exists():
+        b64_reg = base64.b64encode(reg.read_bytes()).decode("ascii")
+        rules.append(
+            f"@font-face {{ font-family: 'Comic Relief'; src: url(data:font/ttf;base64,{b64_reg}) format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }}"
+        )
+    if bold.exists():
+        b64_bold = base64.b64encode(bold.read_bytes()).decode("ascii")
+        for w in (700, 800):
+            rules.append(
+                f"@font-face {{ font-family: 'Comic Relief'; src: url(data:font/ttf;base64,{b64_bold}) format('truetype'); font-weight: {w}; font-style: normal; font-display: swap; }}"
+            )
+    return "\n".join(rules)
+
+
 # ================= GLOBAL CSS =================
 def inject_theme_css():
+    font_faces = _comic_relief_font_css()
+    st.markdown(f"<style>{font_faces}</style>", unsafe_allow_html=True)
     st.markdown(
         """
         <style>
@@ -87,10 +113,21 @@ def inject_theme_css():
         }
 
         /* ---- App Canvas ---- */
+        html, body, [data-testid="stAppViewContainer"], .stApp,
+        p, button, input, select, textarea, label,
+        span:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded):not(.material-icons) {
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif !important;
+        }
+
+        [data-testid="stIconMaterial"],
+        .material-symbols-rounded,
+        .material-icons {
+            font-family: 'Material Symbols Rounded', 'Material Icons', sans-serif !important;
+        }
+
         html, body, [data-testid="stAppViewContainer"], .stApp {
             background-color: var(--nb-offwhite) !important;
             color: var(--nb-forest) !important;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
         }
 
         [data-testid="stHeader"] {
@@ -109,10 +146,10 @@ def inject_theme_css():
         }
 
         h1, h2, h3, h4 {
-            font-family: 'Space Grotesk', sans-serif !important;
+            font-family: 'Comic Relief', 'Comic Relief', 'Space Grotesk', sans-serif !important;
             color: #102A27 !important;
             font-weight: 800 !important;
-            letter-spacing: -0.02em !important;
+            letter-spacing: -0.01em !important;
         }
 
         /* High-contrast labels & captions in main area */
@@ -160,10 +197,13 @@ def inject_theme_css():
             justify-content: flex-start !important;
             text-align: left !important;
             border-radius: 6px !important;
-            padding: 0.48rem 0.85rem !important;
-            font-family: 'Space Grotesk', sans-serif !important;
-            font-size: 0.86rem !important;
-            letter-spacing: 0.01em !important;
+            padding: 0.46rem 0.72rem !important;
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif !important;
+            font-size: 0.80rem !important;
+            letter-spacing: 0.02em !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
             transition: transform 0.1s ease, background 0.12s ease !important;
         }
 
@@ -204,8 +244,11 @@ def inject_theme_css():
             overflow: hidden !important;
         }
 
-        [data-testid="stSidebar"] [data-baseweb="select"] div {
+        [data-testid="stSidebar"] [data-baseweb="select"] *,
+        [data-testid="stSidebar"] [data-baseweb="select"] > div,
+        [data-testid="stSidebar"] [data-baseweb="select"] > div > div {
             background-color: transparent !important;
+            background: transparent !important;
             border: none !important;
             box-shadow: none !important;
             color: #FFFFFF !important;
@@ -214,6 +257,12 @@ def inject_theme_css():
         [data-testid="stSidebar"] [data-baseweb="select"] svg {
             fill: #A7F3D0 !important;
             color: #A7F3D0 !important;
+        }
+
+        /* Sidebar Expander clean icon + text spacing */
+        [data-testid="stSidebar"] [data-testid="stExpander"] summary {
+            padding: 0.55rem 0.75rem !important;
+            gap: 8px !important;
         }
 
         /* High-contrast sidebar toggle & checkbox */
@@ -259,7 +308,7 @@ def inject_theme_css():
         [data-testid="stSidebar"] [data-testid="stExpander"] summary {
             color: #A7F3D0 !important;
             font-weight: 700 !important;
-            font-family: 'Space Grotesk', sans-serif !important;
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif !important;
         }
 
         [data-testid="stSidebar"] [data-testid="stExpander"] summary svg {
@@ -269,7 +318,7 @@ def inject_theme_css():
 
         [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
             color: #A7F3D0 !important;
-            font-family: 'JetBrains Mono', monospace !important;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace !important;
             font-size: 0.72rem !important;
             font-weight: 700 !important;
             text-transform: uppercase !important;
@@ -310,7 +359,7 @@ def inject_theme_css():
             border: 2.5px solid #102A27 !important;
             border-radius: 6px !important;
             box-shadow: 4px 4px 0px #102A27 !important;
-            font-family: 'Space Grotesk', sans-serif !important;
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif !important;
             font-weight: 800 !important;
             text-transform: uppercase;
             letter-spacing: 0.03em;
@@ -396,7 +445,7 @@ def inject_theme_css():
         }
         .nb-sidebar-brand * { color: #102A27 !important; }
         .nb-brand-title {
-            font-family: 'Space Grotesk', sans-serif;
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
             font-size: 1.32rem;
             font-weight: 800;
             line-height: 1.05;
@@ -404,7 +453,7 @@ def inject_theme_css():
             margin: 0;
         }
         .nb-brand-sub {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.72rem;
             font-weight: 800;
             letter-spacing: 0.14em;
@@ -423,7 +472,7 @@ def inject_theme_css():
             border-radius: 6px;
             padding: 10px 12px;
             margin: 10px 0 14px 0;
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.74rem;
         }
         .nb-conn-row {
@@ -457,7 +506,7 @@ def inject_theme_css():
             gap: 16px;
         }
         .nb-hero-kicker {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
@@ -471,7 +520,7 @@ def inject_theme_css():
             margin-bottom: 8px;
         }
         .nb-hero-title {
-            font-family: 'Space Grotesk', sans-serif;
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
             font-size: clamp(1.85rem, 3.2vw, 2.85rem);
             font-weight: 800;
             line-height: 1.02;
@@ -480,7 +529,7 @@ def inject_theme_css():
             margin: 0;
         }
         .nb-hero-sub {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Comic Relief', 'Inter', sans-serif;
             font-size: 0.98rem;
             font-weight: 600;
             color: #102A27;
@@ -494,7 +543,7 @@ def inject_theme_css():
             align-items: center;
         }
         .nb-meta-pill {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.78rem;
             font-weight: 700;
             padding: 7px 12px;
@@ -516,7 +565,7 @@ def inject_theme_css():
             border-bottom: 2.5px solid #102A27;
         }
         .nb-sec-badge {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.75rem;
             font-weight: 800;
             background: #102A27;
@@ -525,7 +574,7 @@ def inject_theme_css():
             border-radius: 4px;
         }
         .nb-sec-title {
-            font-family: 'Space Grotesk', sans-serif;
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
             font-size: 1.15rem;
             font-weight: 800;
             text-transform: uppercase;
@@ -571,7 +620,7 @@ def inject_theme_css():
             margin-bottom: 8px;
         }
         .nb-kpi-label {
-            font-family: 'Space Grotesk', sans-serif;
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
             font-size: 0.77rem;
             font-weight: 800;
             text-transform: uppercase;
@@ -581,7 +630,7 @@ def inject_theme_css():
             word-break: break-word;
         }
         .nb-status-tag {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.66rem;
             font-weight: 800;
             padding: 2px 7px;
@@ -597,13 +646,13 @@ def inject_theme_css():
             flex-wrap: wrap;
         }
         .nb-kpi-val {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: clamp(1.35rem, 2vw, 1.78rem);
             font-weight: 800;
             line-height: 1.1;
         }
         .nb-kpi-unit {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.8rem;
             font-weight: 700;
             opacity: 0.78;
@@ -612,7 +661,7 @@ def inject_theme_css():
             margin-top: 8px;
             padding-top: 6px;
             border-top: 1.5px dashed currentColor;
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.72rem;
             font-weight: 700;
             opacity: 0.88;
@@ -631,7 +680,7 @@ def inject_theme_css():
             margin-bottom: 16px;
         }
         .nb-route-action {
-            font-family: 'Space Grotesk', sans-serif;
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
             font-size: 1.85rem;
             font-weight: 800;
             letter-spacing: -0.02em;
@@ -678,7 +727,7 @@ def inject_theme_css():
             gap: 10px;
         }
         .nb-alert-tag {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
             font-size: 0.7rem;
             font-weight: 800;
             padding: 2px 8px;
@@ -707,6 +756,79 @@ def inject_theme_css():
             gap: 10px;
             min-width: 0;
             overflow: hidden;
+        }
+
+        /* Notification Centre Cards & Bell */
+        .nb-bell-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            text-decoration: none !important;
+            background: #A7F3D0;
+            color: #102A27 !important;
+            border: 2px solid #FFFFFF;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-family: 'Comic Relief', 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .nb-bell-link.zero {
+            background: #163632;
+            color: #F5F7F2 !important;
+            border-color: rgba(167, 243, 208, 0.45);
+        }
+        .nb-notif-card {
+            background: #FFFFFF;
+            border: 2.5px solid #102A27;
+            box-shadow: 4px 4px 0px #102A27;
+            border-radius: 6px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            color: #102A27;
+        }
+        .nb-notif-card.unread {
+            border-left: 8px solid #102A27;
+            background: #F5F7F2;
+        }
+        .nb-notif-card.crit {
+            border-left: 8px solid #102A27;
+        }
+        .nb-notif-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .nb-notif-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .nb-notif-msg {
+            font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: #102A27;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+        .nb-notif-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            font-size: 0.8rem;
+            padding-top: 8px;
+            border-top: 1.5px dashed #102A27;
+        }
+        @media (max-width: 767px) {
+            .nb-notif-grid { grid-template-columns: 1fr; }
+            .nb-notif-card { padding: 12px; box-shadow: 3px 3px 0px #102A27; }
+            .nb-notif-msg { font-size: 0.9rem; }
         }
 
         /* Prevent horizontal overflow globally across all viewports */
@@ -767,7 +889,7 @@ def inject_theme_css():
                 margin-bottom: 12px;
             }
             .nb-mobile-bar-brand {
-                font-family: 'Space Grotesk', sans-serif;
+                font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
                 font-size: 0.95rem;
                 font-weight: 800;
                 letter-spacing: -0.01em;
@@ -777,7 +899,7 @@ def inject_theme_css():
                 gap: 6px;
             }
             .nb-mobile-bar-meta {
-                font-family: 'JetBrains Mono', monospace;
+                font-family: 'Comic Relief', 'JetBrains Mono', monospace;
                 font-size: 0.66rem;
                 font-weight: 700;
                 display: flex;
@@ -935,7 +1057,7 @@ def inject_theme_css():
                 box-shadow: 2px 2px 0px #102A27;
                 border-radius: 6px;
                 padding: 12px 14px;
-                font-family: 'Space Grotesk', sans-serif;
+                font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
                 font-size: 0.9rem;
                 font-weight: 800;
             }
@@ -970,7 +1092,7 @@ def inject_theme_css():
                 border-radius: 6px;
                 padding: 6px 2px;
                 min-height: 48px;
-                font-family: 'Space Grotesk', sans-serif;
+                font-family: 'Comic Relief', 'Space Grotesk', sans-serif;
                 font-size: 0.66rem;
                 font-weight: 700;
                 line-height: 1.15;
@@ -1036,10 +1158,11 @@ def render_sidebar_status(source, ts, system_name):
     )
 
 
-def render_mobile_topbar(source, status_key, ts):
-    """Compact mobile app bar (hidden on >=768px via CSS)."""
+def render_mobile_topbar(source, status_key, ts, unread_count=0):
+    """Compact mobile app bar with notification bell (hidden on >=768px via CSS)."""
     st_bg, st_ink = STATUS_STYLE.get(status_key.upper(), ("#A7F3D0", "#102A27"))
     src_short = "ESP32" if source == "Live ESP32" else "HIST" if source == "Historical" else "SIM"
+    bell_cls = "nb-bell-link" if unread_count > 0 else "nb-bell-link zero"
     st.markdown(
         f"""
         <div class="nb-mobile-bar">
@@ -1051,12 +1174,122 @@ def render_mobile_topbar(source, status_key, ts):
             </div>
             <div class="nb-mobile-bar-meta">
                 <span style="color:#A7F3D0;">● {src_short}</span>
-                <span style="color:#E5E7EB;">{ts:%H:%M}</span>
                 <span class="nb-status-tag" style="background:{st_bg};color:{st_ink};border-color:#FFFFFF;">{_esc(status_key)}</span>
+                <a class="{bell_cls}" href="?notif=1" target="_self" aria-label="Open notifications">🔔 {unread_count}</a>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
+    )
+
+
+def render_notification_card(item):
+    """Renders a single Neo-Brutalist notification card in Mint Green x Dark Forest."""
+    sev = str(item.get("severity", "INFO")).upper()
+    sev_bg, sev_ink = ("#102A27", "#A7F3D0") if sev == "CRITICAL" else ("#F5F7F2", "#102A27") if sev == "WARNING" else ("#A7F3D0", "#102A27")
+    route = str(item.get("authorised_route", "HOLD / VERIFY"))
+    r_cfg = ACTION_STYLE.get(route, ACTION_STYLE["HOLD / VERIFY"])
+    unread_cls = "unread" if not item.get("is_read") else ""
+    crit_cls = "crit" if sev == "CRITICAL" else ""
+    read_tag = (
+        "<span class='nb-status-tag' style='background:#A7F3D0;color:#102A27;'>UNREAD</span>"
+        if not item.get("is_read")
+        else "<span class='nb-status-tag' style='background:#E5E7EB;color:#102A27;'>READ</span>"
+    )
+    sr = item.get("sensor_readings") or {}
+    sr_parts = []
+    for k, lbl, unit in (("ph", "pH", ""), ("tds", "TDS", "mg/L"), ("turb", "Turb", "NTU"), ("temp", "Temp", "°C"), ("ec", "EC", "µS/cm")):
+        val = sr.get(k)
+        sr_parts.append(f"{lbl}: {'N/A' if val is None else val}{(' ' + unit) if unit and val is not None else ''}")
+    sr_line = " · ".join(sr_parts)
+
+    st.markdown(
+        f"""
+        <div class="nb-notif-card {unread_cls} {crit_cls}">
+            <div class="nb-notif-head">
+                <div class="nb-notif-pills">
+                    <span class="nb-status-tag" style="background:{sev_bg};color:{sev_ink};">{_esc(sev)}</span>
+                    <span class="nb-status-tag" style="background:{r_cfg['bg']};color:{r_cfg['ink']};">ROUTE: {_esc(route)}</span>
+                    <span class="nb-status-tag" style="background:#FFFFFF;color:#102A27;">{_esc(item.get('category', ''))}</span>
+                    <span class="nb-status-tag" style="background:#E5E7EB;color:#102A27;">{_esc(item.get('data_source', ''))}</span>
+                    {read_tag}
+                </div>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;font-weight:700;opacity:0.8;">
+                    {_esc(item.get('event_id', ''))} · {_esc(item.get('timestamp', ''))}
+                </span>
+            </div>
+            <div class="nb-notif-msg">{_esc(item.get('message', ''))}</div>
+            <div class="nb-notif-grid">
+                <div><strong>SENSORS:</strong> <span style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;">{_esc(sr_line)}</span></div>
+                <div><strong>VALIDATION:</strong> {_esc(item.get('validation_result', 'PASS'))}</div>
+                <div><strong>SAFETY RULES:</strong> {_esc(item.get('safety_rule_result', ''))}</div>
+                <div><strong>AI ANALYSIS:</strong> {_esc(item.get('ai_explanation', ''))}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_browser_notification_controls(new_event=None):
+    """
+    Opt-in browser Notification API control (NEVER requests permission on page load).
+    Fires a browser notification when `new_event` is supplied AND permission is already granted.
+    """
+    payload_js = "null"
+    if new_event:
+        payload_js = json.dumps({
+            "id": new_event.get("event_id", ""),
+            "title": f"AquaLoop AI · {new_event.get('authorised_route', 'ALERT')}",
+            "body": new_event.get("message", ""),
+        })
+
+    components.html(
+        f"""
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:'Space Grotesk',sans-serif;">
+            <button id="nb-enable-btn" style="
+                background:#A7F3D0;color:#102A27;border:2.5px solid #102A27;border-radius:6px;
+                box-shadow:3px 3px 0px #102A27;padding:7px 14px;font-weight:800;font-size:12px;
+                text-transform:uppercase;cursor:pointer;">
+                🔔 Enable Browser Notifications
+            </button>
+            <span id="nb-perm-status" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:#102A27;"></span>
+        </div>
+        <script>
+        (function() {{
+            const btn = document.getElementById('nb-enable-btn');
+            const st = document.getElementById('nb-perm-status');
+            function refresh() {{
+                if (!('Notification' in window)) {{
+                    st.textContent = 'STATUS: UNSUPPORTED IN THIS BROWSER';
+                    btn.disabled = true;
+                    return;
+                }}
+                const p = Notification.permission;
+                st.textContent = 'BROWSER ALERTS: ' + p.toUpperCase();
+                if (p === 'granted') {{
+                    btn.textContent = '✓ Browser Notifications Enabled';
+                    btn.style.background = '#102A27';
+                    btn.style.color = '#A7F3D0';
+                }}
+            }}
+            btn.addEventListener('click', function() {{
+                if (!('Notification' in window)) return;
+                Notification.requestPermission().then(refresh);
+            }});
+            refresh();
+            const evt = {payload_js};
+            if (evt && 'Notification' in window && Notification.permission === 'granted') {{
+                const key = 'aqualoop_ntf_' + evt.id;
+                if (!window.sessionStorage.getItem(key)) {{
+                    window.sessionStorage.setItem(key, '1');
+                    new Notification(evt.title, {{ body: evt.body }});
+                }}
+            }}
+        }})();
+        </script>
+        """,
+        height=54,
     )
 
 
@@ -1298,7 +1531,7 @@ def style_plotly(fig, title="", ytitle="", height=310):
     fig.update_layout(
         title=dict(
             text=f"<b>{title.upper()}</b>" if title else "",
-            font=dict(family="Space Grotesk, sans-serif", size=13, color="#102A27"),
+            font=dict(family="Comic Relief, Space Grotesk, sans-serif", size=13, color="#102A27"),
             x=0.01,
             y=0.96,
             xanchor="left",
@@ -1307,7 +1540,7 @@ def style_plotly(fig, title="", ytitle="", height=310):
         height=height,
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
-        font=dict(family="JetBrains Mono, monospace", size=11, color="#102A27"),
+        font=dict(family="Comic Relief, JetBrains Mono, monospace", size=11, color="#102A27"),
         margin=dict(l=24, r=28, t=72 if title else 36, b=36),
         legend=dict(
             orientation="h",
@@ -1333,7 +1566,7 @@ def style_plotly(fig, title="", ytitle="", height=310):
             tickfont=dict(color="#102A27", size=10),
         ),
         yaxis=dict(
-            title=dict(text=ytitle, font=dict(family="Space Grotesk, sans-serif", size=12, color="#102A27")),
+            title=dict(text=ytitle, font=dict(family="Comic Relief, Space Grotesk, sans-serif", size=12, color="#102A27")),
             showline=True,
             linecolor="#102A27",
             linewidth=2,
@@ -1385,8 +1618,8 @@ def nb_gauge_fig(value, title, lo, hi, mn, mx):
         go.Indicator(
             mode="gauge+number",
             value=value,
-            number={"font": {"family": "JetBrains Mono, monospace", "size": 24, "color": "#102A27"}},
-            title={"text": f"<b>{title}</b>", "font": {"family": "Space Grotesk, sans-serif", "size": 13, "color": "#102A27"}},
+            number={"font": {"family": "Comic Relief, JetBrains Mono, monospace", "size": 24, "color": "#102A27"}},
+            title={"text": f"<b>{title}</b>", "font": {"family": "Comic Relief, Space Grotesk, sans-serif", "size": 13, "color": "#102A27"}},
             gauge={
                 "axis": {"range": [lo, hi], "tickcolor": "#102A27", "tickfont": {"size": 9, "color": "#102A27"}},
                 "bar": {"color": "#102A27", "thickness": 0.35},

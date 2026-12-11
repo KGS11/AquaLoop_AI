@@ -12,6 +12,11 @@ import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from notification_engine import (
+    FILTER_CATEGORIES,
+    NotificationStore,
+    evaluate_decision_with_safety,
+)
 from ui_theme import (
     BAR_FILLS,
     CHART_SERIES,
@@ -20,11 +25,13 @@ from ui_theme import (
     nb_gauge_fig,
     nb_line_fig,
     render_alert_box,
+    render_browser_notification_controls,
     render_hero_banner,
     render_kpi_grid,
     render_mobile_bottom_nav,
     render_mobile_more_sheet,
     render_mobile_topbar,
+    render_notification_card,
     render_routing_banner,
     render_routing_matrix,
     render_section_header,
@@ -384,13 +391,23 @@ NAV_ITEMS = [
 ]
 VALID_PAGES = {code for code, _ in NAV_ITEMS}
 q_mod = st.query_params.get("mod", "")
+q_notif = st.query_params.get("notif", "")
+if q_notif == "1":
+    S.notif_open = True
+    S.mobile_more = False
+elif q_notif == "0":
+    S.notif_open = False
 if q_mod == "more":
     S.mobile_more = True
+    S.notif_open = False
 elif q_mod in VALID_PAGES:
     S.page = q_mod
     S.mobile_more = False
+    if q_notif != "1":
+        S.notif_open = False
 S.setdefault("page", "01")
 S.setdefault("mobile_more", False)
+S.setdefault("notif_open", False)
 
 st.sidebar.markdown(
     "<div style='font-family:JetBrains Mono,monospace;font-size:0.70rem;font-weight:700;"
@@ -406,7 +423,10 @@ for code, lbl in NAV_ITEMS:
     ):
         S.page = code
         S.mobile_more = False
+        S.notif_open = False
         st.query_params["mod"] = code
+        if "notif" in st.query_params:
+            del st.query_params["notif"]
         st.rerun()
 page = S.page
 
@@ -439,6 +459,11 @@ if source == "Live ESP32":
     with st.sidebar.expander("ESP32 sensor calibration", expanded=False):
         turb_clear_v = st.number_input("Clear-water turbidity baseline (V)", 2.5, 4.8, 3.45, step=0.05)
         assume_ph = st.checkbox("Assume neutral pH 7.0 (no pH probe)", value=True)
+
+with st.sidebar.expander("Notification settings", expanded=False):
+    notif_stability = st.number_input("Stability window (readings)", 1, 10, 2, key="notif_stab")
+    notif_cooldown = st.number_input("Repeat alert cooldown (sec)", 10, 3600, 120, step=10, key="notif_cool")
+    notif_stale_s = st.number_input("Live stale limit (sec)", 15, 1800, 120, step=15, key="notif_stale")
 
 data, estimated, STEP_H = load(source, evap, coc, turb_clear_v, assume_ph)
 system = st.sidebar.selectbox("Cooling-water system", sorted(data["system"].astype(str).unique()))
@@ -488,7 +513,111 @@ render_sidebar_status(source, row["ts"], system)
 if estimated:
     st.sidebar.caption("Estimated fields: " + ", ".join(estimated))
 
-render_mobile_topbar(source, sys_status_key, row["ts"])
+# ---- Smart Water Notification Engine (uses existing data, AI forecast & safety rules) ----
+notif_store = NotificationStore()
+extra_diag = {"temperature_status": row["temperature_status"]} if "temperature_status" in row else None
+notif_eval = evaluate_decision_with_safety(
+    now,
+    L,
+    FC,
+    prev,
+    uncertain,
+    decide_fn=decide,
+    violations_fn=violations,
+    sensor_issues_fn=sensor_issues,
+    is_live=(source == "Live ESP32"),
+    reading_ts=row["ts"],
+    stale_seconds=int(notif_stale_s),
+    extra_diagnostics=extra_diag,
+)
+reading_key = f"{system}|{idx}|{row['ts']}"
+new_notif = notif_store.process_evaluation(
+    notif_eval,
+    data_source=source,
+    reading_key=reading_key,
+    stability_window=int(notif_stability),
+    cooldown_seconds=int(notif_cooldown),
+)
+if new_notif:
+    st.toast(f"🔔 {new_notif['authorised_route']}: {new_notif['message']}")
+
+unread_total = notif_store.unread_count()
+
+render_mobile_topbar(source, sys_status_key, row["ts"], unread_count=unread_total)
+
+# Desktop Notification Bell Strip (compact, non-intrusive top action bar)
+_nb_sp, _nb_btn = st.columns([4.5, 1.5])
+with _nb_btn:
+    bell_lbl = f"🔔 Alerts ({unread_total} unread)" if unread_total > 0 else "🔔 Notifications (0)"
+    if st.button(bell_lbl, key="toggle_notif_centre", width="stretch"):
+        S.notif_open = not S.get("notif_open", False)
+        if S.notif_open:
+            st.query_params["notif"] = "1"
+        elif "notif" in st.query_params:
+            del st.query_params["notif"]
+        st.rerun()
+
+if S.get("notif_open"):
+    render_section_header("🔔", "Smart Notification Centre", f"{unread_total} unread · persistent audit log")
+    render_browser_notification_controls(new_event=new_notif)
+    st.caption(
+        "Browser notifications work while this dashboard tab is open. "
+        "Streamlit does not run a background Web Push service worker, so notifications cannot be delivered when the browser is closed; "
+        "all events remain stored in the in-app Notification Centre."
+    )
+
+    # Post-Treatment Retest Lifecycle Controls (Events E, F, G)
+    rt1, rt2, rt3 = st.columns([1.2, 1.4, 0.8])
+    with rt1:
+        if st.button("Log Treatment Completed", key="btn_treat_done", width="stretch"):
+            ev = notif_store.record_treatment_completed(data_source=source, sensor_readings=now, ai_prediction=FC)
+            st.toast(f"🔔 {ev['message']}")
+            st.rerun()
+    with rt2:
+        if st.button("Run Post-Treatment Retest", key="btn_run_retest", width="stretch"):
+            ev = notif_store.record_post_treatment_retest(
+                data_source=source, v=now, L=L, violations_fn=violations, sensor_issues_fn=sensor_issues, ai_prediction=FC
+            )
+            st.toast(f"🔔 {ev['authorised_route']}: {ev['message']}")
+            st.rerun()
+    with rt3:
+        if st.button("Close Panel ✕", key="btn_close_notif", width="stretch"):
+            S.notif_open = False
+            if "notif" in st.query_params:
+                del st.query_params["notif"]
+            st.rerun()
+
+    # Filters & Bulk Actions
+    f1, f2, f3, f4, f5 = st.columns([1.6, 1.0, 1.0, 1.0, 1.0])
+    notif_cat = f1.selectbox("Filter category", FILTER_CATEGORIES, key="notif_cat_filter")
+    show_arch = f2.checkbox("Show archived", value=False, key="notif_show_arch")
+    if f3.button("Mark all read", key="btn_mark_all_read", width="stretch"):
+        notif_store.mark_all_read()
+        st.rerun()
+    if f4.button("Archive read", key="btn_arch_read", width="stretch"):
+        notif_store.archive_read()
+        st.rerun()
+    if f5.button("Clear all", key="btn_clear_all", width="stretch"):
+        notif_store.clear_all()
+        st.rerun()
+
+    items = notif_store.list_notifications(category=notif_cat, include_archived=show_arch, limit=50)
+    if not items:
+        render_alert_box("info", "NO NOTIFICATIONS", f"No notifications found for category '{notif_cat}'.")
+    else:
+        for it in items:
+            render_notification_card(it)
+            ac1, ac2, _ac3 = st.columns([1, 1, 4])
+            if not it["is_read"]:
+                if ac1.button("Mark Read", key=f"mr_{it['event_id']}", width="stretch"):
+                    notif_store.mark_read(it["event_id"])
+                    st.rerun()
+            if not it["is_archived"]:
+                if ac2.button("Archive", key=f"ar_{it['event_id']}", width="stretch"):
+                    notif_store.archive_event(it["event_id"])
+                    st.rerun()
+    st.markdown("<div style='border-bottom:2.5px solid #102A27;margin:14px 0 18px 0;'></div>", unsafe_allow_html=True)
+
 if S.get("mobile_more"):
     render_mobile_more_sheet(page)
 
